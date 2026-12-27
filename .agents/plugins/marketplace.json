@@ -1,0 +1,10 @@
+{
+  "name": "long-job-tools",
+  "interface": {"displayName": "Long Job Tools"},
+  "plugins": [{
+    "name": "long-job-supervisor",
+    "source": {"source": "local", "path": "./plugins/long-job-supervisor"},
+    "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+    "category": "Productivity"
+  }]
+}

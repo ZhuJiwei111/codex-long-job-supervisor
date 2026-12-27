@@ -1,0 +1,22 @@
+{
+  "name": "long-job-supervisor",
+  "version": "0.6.14",
+  "description": "Supervise authorized local or SSH remote commands with detached workers and durable events.",
+  "author": {
+    "name": "Jiwei Zhu"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Long Job Supervisor",
+    "shortDescription": "Event-driven supervision without model polling.",
+    "longDescription": "Launch long Linux, macOS, or Windows commands in detached process sessions, persist worker-side disk and heartbeat observation plus Linux NVIDIA GPU observation across MCP disconnects, and resume Codex only for bounded durable events.",
+    "developerName": "Jiwei Zhu",
+    "category": "Productivity",
+    "capabilities": [
+      "Local and SSH remote jobs",
+      "Event-driven observation"
+    ],
+    "defaultPrompt": "Discover capabilities, report the expected duration, declare an observation contract, supervise this authorized long command without model polling, and report the actual duration when it ends."
+  },
+  "mcpServers": "./.mcp.json"
+}

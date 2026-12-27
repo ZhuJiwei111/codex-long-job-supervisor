@@ -19,23 +19,38 @@ Start a new Codex session. Try this in a trusted project:
 
 To use a local checkout instead, replace the repository name in the first command with its absolute path. If your interpreter has a different name, set the MCP command in [the local manifest](plugins/long-job-supervisor/.mcp.json) to its absolute path before installing.
 
+## When to use it
+
+| Workload | What Codex can wait for |
+| --- | --- |
+| Builds and downloads | Command completion or failure, or a low disk space alert |
+| Data processing | A stage change published by the pipeline or a stale heartbeat |
+| Model training | Sustained low GPU activity in the target process tree on supported Linux hosts |
+| Parallel evaluations | The next pending event across several registered jobs with `wait_any` |
+
 ## How it works
 
-1. The [skill](plugins/long-job-supervisor/skills/supervise-long-jobs/SKILL.md) launches a command through the CLI or attaches a read-only observer to a known process.
-2. The worker records identities, captures output for launched commands and writes the terminal result atomically. Optional [monitors](plugins/long-job-supervisor/skills/supervise-long-jobs/references/observation-contracts.md) cover disk space, heartbeat files and Linux NVIDIA process activity.
-3. MCP blocks in `wait_event` or `wait_any`. After reconnecting, use `list_jobs` and `inspect_job` to find unacknowledged events. Acknowledge each handled event with `ack_event`. Interrupting a wait leaves the command running.
+The [skill](plugins/long-job-supervisor/skills/supervise-long-jobs/SKILL.md) starts a detached worker on the execution host or attaches a read-only observer to an existing process. The worker saves events there so a client can reconnect later.
 
-The execution host must stay up. Closing Codex delays handling until a client reconnects. The plugin cannot reopen a chat, automatically retry commands or verify scientific results. A launcher that exits early only reports its own result. Observing an existing process cannot recover its exit code.
+```text
+Codex ── CLI ──▶ Worker ──▶ Command
+  │                │
+  │                ▼
+  └── MCP wait ◀── Event store
+```
 
-## Before running real work
+1. **Run.** The worker records process identities, captures output for commands it launches and writes the exit result atomically. For remote jobs, follow the [SSH setup](plugins/long-job-supervisor/skills/supervise-long-jobs/references/remote-access.md).
+2. **Wait.** The MCP server handles `wait_event` or `wait_any` without repeated model calls. Configure [monitors and stage snapshots](plugins/long-job-supervisor/skills/supervise-long-jobs/references/observation-contracts.md) for alerts or intermediate events.
+3. **Resume.** After a disconnect, use `list_jobs` and `inspect_job` to find pending events. Check the current state and outputs, then call `ack_event` for each handled event. Interrupting a wait leaves the command running.
 
-- Use only commands and hosts you trust. The worker inherits the launcher's permissions. Keep secrets out of arguments and output. Protect logs in `~/.local/state/long-job-supervisor` or set `PLJS_STATE_ROOT` consistently for the CLI and server.
-- For remote jobs, follow the [SSH setup](plugins/long-job-supervisor/skills/supervise-long-jobs/references/remote-access.md). Keep project connection files private.
-- The [quota-aware batch example](examples/README.md#quota-aware-batch) is optional. It previews capacity by default. Running a batch uses your Codex allowance.
+## Operational limits
+
+- The execution host must stay up. The plugin cannot reopen a closed chat or retry failed commands. An alert leaves the decision to you.
+- Supervise a command that waits for all intended work. A launcher that exits early reports only its own result. Observing an existing process cannot recover its exit code. Verify outputs separately.
+- Use trusted commands and hosts. Workers inherit the launcher's permissions. Keep credentials out of arguments and output. Protect project connection files and logs in `~/.local/state/long-job-supervisor`. To move the state directory, set `PLJS_STATE_ROOT` consistently for the CLI and MCP server.
 
 ## Test from a checkout
 
 ```sh
 python3 -m unittest discover -s plugins/long-job-supervisor/tests
-python3 -m unittest discover -s examples
 ```
